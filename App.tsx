@@ -108,15 +108,18 @@ const SuggestResourceModal: React.FC<{
     setSubmitting(true);
     setError('');
     try {
+      // "example.org" is what people type; send it as an address.
+      const site = String(form.websiteUrl || '').trim();
+      const sent = { ...form, websiteUrl: !site || /^https?:\/\//i.test(site) ? site : `https://${site}` };
       const payload = isEditMode
         ? {
-            ...form,
+            ...sent,
             isEditSuggestion: true,
             existingResourceId: editResource!.id,
             existingResourceName: editResource!.name,
             correctionNote,
           }
-        : { ...form, wantPartnerInfo: true };
+        : { ...sent, wantPartnerInfo: true };
       const res = await fetch(`${PORTAL_URL}/api/public/suggest-resource`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -279,7 +282,7 @@ const SuggestResourceModal: React.FC<{
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelClass}>Website</label>
-                  <input type="url" value={form.websiteUrl} onChange={e => set('websiteUrl', e.target.value)} className={fieldClass} placeholder="https://example.org" />
+                  <input type="text" inputMode="url" autoCapitalize="none" value={form.websiteUrl} onChange={e => set('websiteUrl', e.target.value)} className={fieldClass} placeholder="https://example.org" />
                 </div>
                 <div>
                   <label className={labelClass}>Phone</label>
