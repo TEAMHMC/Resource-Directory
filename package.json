@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/emit-manifest.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:linkify": "npx --yes tsx scripts/check-linkify.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

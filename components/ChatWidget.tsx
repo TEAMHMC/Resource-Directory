@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom';
 import { MessageSquare, X, Send } from 'lucide-react';
 import { Message, Resource, ChatContext } from '../types';
 import { getChatResponse } from '../services/chatService';
+import { linkify } from '../services/linkify';
 import { ALL_RESOURCES, HMC_PROGRAMS, FEATURED_PARTNERS } from '../constants';
 
 const allDirectoryResources = [...HMC_PROGRAMS, ...FEATURED_PARTNERS, ...ALL_RESOURCES];
@@ -108,13 +109,20 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onResourceClick, initialContext
   const renderMessageContent = (content: string): React.ReactNode => {
     const parseInlineFormatting = (text: string) => {
         const regex = /(\[([^\]]+)\]\(resource:\/\/([^\)]+)\))|((?:https?|ftp):\/\/[^\s/$.?#].[^\s]*)|(\*\*(.*?)\*\*)/g;
-        const parts = [];
+        const parts: React.ReactNode[] = [];
         let lastIndex = 0;
         let match;
 
+        // Text between the matches below can still hold an address Sunny wrote the way a person says it,
+        // such as eventfinder.healthmatters.clinic with no https://, or an email. Make those clickable too.
+        const plain = (chunk: string, keyBase: string): React.ReactNode[] =>
+            linkify(chunk).map((p, i) => p.href
+                ? <a key={`${keyBase}-l${i}`} href={p.href} target={p.href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer" className="underline font-semibold break-all">{p.text}</a>
+                : p.text);
+
         while ((match = regex.exec(text)) !== null) {
             if (match.index > lastIndex) {
-                parts.push(text.substring(lastIndex, match.index));
+                parts.push(...plain(text.substring(lastIndex, match.index), `p${lastIndex}`));
             }
 
             const key = `${match.index}-${lastIndex}`;
@@ -142,7 +150,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onResourceClick, initialContext
         }
 
         if (lastIndex < text.length) {
-            parts.push(text.substring(lastIndex));
+            parts.push(...plain(text.substring(lastIndex), `p${lastIndex}`));
         }
         return parts.map((part, i) => <React.Fragment key={i}>{part}</React.Fragment>);
     };
